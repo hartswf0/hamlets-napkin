@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hamlet's Nap — Context Engineering Napkins</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #f8f6f2;
+            --napkin: #fdfcfa;
+            --ink: #2a2520;
+            --ink-light: #6a6560;
+            --border: #d4cfc5;
+            --highlight: #3a78b8;
+            --accent: #c85a40;
+            --shadow: rgba(0,0,0,0.08);
+            --texture-opacity: 0.03;
+        }
+
+        [data-theme="dark"] {
+            --bg: #1a1816;
+            --napkin: #2a2826;
+            --ink: #e8e4dc;
+            --ink-light: #a8a49c;
+            --border: #3a3836;
+            --highlight: #6a9ed8;
+            --accent: #e87a60;
+            --shadow: rgba(0,0,0,0.3);
+            --texture-opacity: 0.05;
+        }
+
+        [data-theme="blue"] {
+            --bg: #e8f0f5;
+            --napkin: #f5f9fc;
+            --ink: #1a2530;
+            --ink-light: #5a6570;
+            --border: #c4d4e5;
+            --highlight: #2a5a8a;
+            --accent: #8a4a6a;
+            --shadow: rgba(10,30,50,0.1);
+            --texture-opacity: 0.04;
+        }
+
+        [data-theme="green"] {
+            --bg: #e8f2e8;
+            --napkin: #f5faf5;
+            --ink: #1a2a1a;
+            --ink-light: #5a6a5a;
+            --border: #c4d4c4;
+            --highlight: #2a6a4a;
+            --accent: #8a5a3a;
+            --shadow: rgba(10,30,10,0.1);
+            --texture-opacity: 0.04;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: var(--bg);
+            color: var(--ink);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* Paper texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,var(--texture-opacity)) 2px, rgba(0,0,0,var(--texture-opacity)) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,var(--texture-opacity)) 2px, rgba(0,0,0,var(--texture-opacity)) 4px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--napkin);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 4px var(--shadow);
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+            color: var(--ink);
+        }
+
+        .subtitle {
+            font-size: 0.7rem;
+            color: var(--ink-light);
+            font-style: italic;
+            font-weight: 300;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--ink);
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .control-btn:hover {
+            background: var(--highlight);
+            color: var(--napkin);
+            border-color: var(--highlight);
+        }
+
+        .control-btn.active {
+            background: var(--ink);
+            color: var(--napkin);
+            border-color: var(--ink);
+        }
+
+        .theme-picker {
+            display: flex;
+            gap: 4px;
+        }
+
+        .theme-btn {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .theme-btn.active {
+            border-width: 3px;
+            box-shadow: 0 0 0 2px var(--napkin);
+        }
+
+        .theme-btn[data-theme="light"] { background: #f8f6f2; }
+        .theme-btn[data-theme="dark"] { background: #2a2826; }
+        .theme-btn[data-theme="blue"] { background: #e8f0f5; }
+        .theme-btn[data-theme="green"] { background: #e8f2e8; }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--napkin);
+            border-top: 1px solid var(--border);
+            padding: 8px 12px;
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+            z-index: 100;
+            box-shadow: 0 -1px 4px var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        nav::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        nav::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        nav::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        nav button {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--ink);
+            padding: 6px 10px;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 0.7rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            font-weight: 300;
+        }
+
+        nav button:hover {
+            background: var(--bg);
+            border-color: var(--ink-light);
+        }
+
+        nav button.active {
+            background: var(--ink);
+            color: var(--napkin);
+            border-color: var(--ink);
+        }
+
+        /* Main Container */
+        main {
+            margin-top: 68px;
+            margin-bottom: 52px;
+            padding: 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Napkin Container */
+        .napkin-scroll {
+            height: calc(100vh - 120px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .napkin-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .napkin-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .napkin-scroll::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        /* Individual Napkin */
+        .napkin {
+            min-height: calc(100vh - 120px);
+            padding: 24px 20px;
+            display: none;
+            animation: napkinSlide 0.3s ease-out;
+        }
+
+        .napkin.active {
+            display: block;
+        }
+
+        @keyframes napkinSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .napkin-paper {
+            background: var(--napkin);
+            color: var(--ink);
+            padding: 32px 28px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            box-shadow: 0 2px 8px var(--shadow);
+            max-width: 720px;
+            margin: 0;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* Torn edge effect */
+        .napkin-paper::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            height: 8px;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--napkin),
+                var(--napkin) 4px,
+                transparent 4px,
+                transparent 5px
+            );
+            pointer-events: none;
+        }
+
+        /* Napkin typography */
+        .napkin-title {
+            font-size: 1.4rem;
+            font-weight: 400;
+            margin-bottom: 6px;
+            color: var(--ink);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .napkin-meta {
+            font-size: 0.7rem;
+            color: var(--ink-light);
+            margin-bottom: 24px;
+            font-style: italic;
+            font-weight: 300;
+        }
+
+        .napkin-content {
+            font-size: 0.95rem;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            text-align: left;
+        }
+
+        .napkin-content h1,
+        .napkin-content h2,
+        .napkin-content h3 {
+            color: var(--ink);
+            margin: 24px 0 12px 0;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+
+        .napkin-content h1 { font-size: 1.3rem; font-weight: 600; }
+        .napkin-content h2 { font-size: 1.15rem; }
+        .napkin-content h3 { font-size: 1.05rem; font-weight: 400; }
+
+        .napkin-content p {
+            margin-bottom: 14px;
+        }
+
+        .napkin-content strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .napkin-content em {
+            color: var(--ink-light);
+            font-style: italic;
+        }
+
+        .napkin-content code {
+            background: var(--bg);
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        .napkin-content blockquote {
+            border-left: 2px solid var(--border);
+            padding-left: 20px;
+            margin: 16px 0;
+            color: var(--ink-light);
+            font-style: italic;
+        }
+
+        .napkin-content ul, .napkin-content ol {
+            margin: 12px 0 12px 28px;
+        }
+
+        .napkin-content li {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        /* Special sections */
+        .napkin-content hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 28px 0;
+        }
+
+        .napkin-content a {
+            color: var(--highlight);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .napkin-content a:hover {
+            border-bottom-color: var(--highlight);
+        }
+
+        /* Loading state */
+        .loading {
+            padding: 40px 0;
+            font-size: 0.95rem;
+            color: var(--ink-light);
+            font-style: italic;
+        }
+
+        /* Copy notification */
+        .copy-notification {
+            position: fixed;
+            bottom: 70px;
+            right: 20px;
+            background: var(--ink);
+            color: var(--napkin);
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            z-index: 200;
+            pointer-events: none;
+        }
+
+        .copy-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mobile refinements */
+        @media (max-width: 600px) {
+            header {
+                padding: 12px 14px;
+                flex-wrap: wrap;
+            }
+
+            .header-controls {
+                gap: 6px;
+                margin-top: 8px;
+                width: 100%;
+            }
+
+            .control-btn {
+                font-size: 0.65rem;
+                padding: 5px 8px;
+            }
+
+            h1 {
+                font-size: 0.95rem;
+            }
+
+            .subtitle {
+                font-size: 0.65rem;
+            }
+
+            .napkin {
+                padding: 16px 14px;
+            }
+
+            .napkin-paper {
+                padding: 24px 18px;
+            }
+
+            .napkin-title {
+                font-size: 1.2rem;
+            }
+
+            .napkin-content {
+                font-size: 0.9rem;
+            }
+
+            nav button {
+                padding: 5px 8px;
+                font-size: 0.65rem;
+            }
+
+            .theme-btn {
+                width: 18px;
+                height: 18px;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            header, nav, .header-controls {
+                display: none !important;
+            }
+
+            body::before {
+                display: none;
+            }
+
+            .napkin {
+                display: block !important;
+                page-break-after: always;
+                min-height: auto;
+                padding: 20px;
+            }
+
+            .napkin-paper {
+                box-shadow: none;
+                border: 1px solid #ccc;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <header>
+        <div class="header-left">
+            <h1>Hamlet's Nap</h1>
+            <div class="subtitle">context engineering napkins</div>
+        </div>
+        <div class="header-controls">
+            <div class="theme-picker">
+                <div class="theme-btn active" data-theme="light" title="Light"></div>
+                <div class="theme-btn" data-theme="dark" title="Dark"></div>
+                <div class="theme-btn" data-theme="blue" title="Blue"></div>
+                <div class="theme-btn" data-theme="green" title="Green"></div>
+            </div>
+            <button class="control-btn" id="copy-btn">copy</button>
+            <button class="control-btn" id="export-btn">export</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="napkin-scroll">
+            <div class="napkin active" data-index="0">
+                <div class="napkin-paper">
+                    <h2 class="napkin-title">Welcome</h2>
+                    <div class="napkin-meta">Repository Overview</div>
+                    <div class="napkin-content loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav id="napkin-nav">
+        <button data-index="0" class="active">readme</button>
+    </nav>
+
+    <div class="copy-notification" id="copy-notification">Copied to clipboard</div>
+
+    <script>
+        // Napkin file registry
+        const napkins = [
+            { file: 'README.md', title: 'readme', meta: 'repository overview' },
+            { file: 'PROVOCATIONS.md', title: 'provocations', meta: 'twelve challenges' },
+            { file: 'thick-meaning-human.md', title: 'thick meaning', meta: 'napkin manifesto' },
+            { file: 'atc.md', title: 'dissertation', meta: 'attention through context' },
+            { file: 'context-theatre.md', title: 'theatre', meta: 'ai as actor' },
+            { file: 'prompt-kayfabe.md', title: 'kayfabe', meta: 'performance theory' },
+            { file: 'body.md', title: 'rheology', meta: 'cultural metabolism' },
+            { file: 'camer-ai.md', title: 'camera', meta: 'lens metaphor' },
+            { file: 'ultimate-sophist.md', title: 'sophist', meta: 'central problem' },
+            { file: 'Humanities-AI-Path-Forward.md', title: 'path forward', meta: 'escape route' },
+            { file: 'context-practice.md', title: 'practice', meta: 'academic compression' },
+            { file: 'atm.md', title: 'atm', meta: 'truth machine' },
+            { file: 'punnett-claude.md', title: 'claude', meta: 'punnett square' },
+            { file: 'punnett-deepseek.md', title: 'deepseek', meta: 'punnett square' },
+            { file: 'punnett-gemini.md', title: 'gemini', meta: 'punnett square' },
+        ];
+
+        // State
+        let currentIndex = 0;
+        let napkinContents = {};
+
+        // Load markdown content
+        async function loadNapkin(filename) {
+            if (napkinContents[filename]) {
+                return napkinContents[filename];
+            }
+
+            try {
+                const response = await fetch(filename);
+                const text = await response.text();
+                napkinContents[filename] = parseMarkdown(text);
+                return napkinContents[filename];
+            } catch (error) {
+                console.error(`Failed to load ${filename}:`, error);
+                return `<p style="color: var(--accent);">Error loading napkin: ${filename}</p>`;
+            }
+        }
+
+        // Simple markdown parser
+        function parseMarkdown(md) {
+            let html = md;
+            
+            // Headers
+            html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+            
+            // Bold
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            // Italic
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            
+            // Code
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+            
+            // Links
+            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+            
+            // Horizontal rules
+            html = html.replace(/^---$/gim, '<hr>');
+            
+            // Blockquotes
+            html = html.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
+            
+            // Lists (simple)
+            html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
+            html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+            
+            // Paragraphs
+            html = html.split('\n\n').map(para => {
+                if (!para.match(/^<[hul]/)) {
+                    return `<p>${para}</p>`;
+                }
+                return para;
+            }).join('\n');
+            
+            return html;
+        }
+
+        // Build navigation
+        function buildNav() {
+            const nav = document.getElementById('napkin-nav');
+            nav.innerHTML = napkins.map((napkin, index) => 
+                `<button data-index="${index}" ${index === 0 ? 'class="active"' : ''}>${napkin.title}</button>`
+            ).join('');
+        }
+
+        // Build napkin containers
+        function buildNapkins() {
+            const container = document.querySelector('.napkin-scroll');
+            container.innerHTML = napkins.map((napkin, index) => `
+                <div class="napkin ${index === 0 ? 'active' : ''}" data-index="${index}">
+                    <div class="napkin-paper">
+                        <h2 class="napkin-title">${napkin.title}</h2>
+                        <div class="napkin-meta">${napkin.meta}</div>
+                        <div class="napkin-content loading">Loading...</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Show napkin
+        async function showNapkin(index) {
+            currentIndex = index;
+            const napkin = napkins[index];
+            
+            // Update active states
+            document.querySelectorAll('.napkin').forEach((el, i) => {
+                el.classList.toggle('active', i === index);
+            });
+            
+            document.querySelectorAll('nav button').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+            
+            // Load content
+            const napkinEl = document.querySelector(`.napkin[data-index="${index}"]`);
+            const contentEl = napkinEl.querySelector('.napkin-content');
+            
+            if (!napkinContents[napkin.file]) {
+                contentEl.innerHTML = '<div class="loading">Loading...</div>';
+                const html = await loadNapkin(napkin.file);
+                contentEl.innerHTML = html;
+            } else {
+                contentEl.innerHTML = napkinContents[napkin.file];
+            }
+            
+            // Scroll to top
+            document.querySelector('.napkin-scroll').scrollTop = 0;
+        }
+
+        // Event listeners
+        document.getElementById('napkin-nav').addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (btn) {
+                const index = parseInt(btn.dataset.index);
+                showNapkin(index);
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' && currentIndex < napkins.length - 1) {
+                showNapkin(currentIndex + 1);
+            } else if (e.key === 'ArrowLeft' && currentIndex > 0) {
+                showNapkin(currentIndex - 1);
+            }
+        });
+
+        // Touch swipe navigation
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+        
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+        
+        function handleSwipe() {
+            if (touchEndX < touchStartX - 50 && currentIndex < napkins.length - 1) {
+                showNapkin(currentIndex + 1);
+            }
+            if (touchEndX > touchStartX + 50 && currentIndex > 0) {
+                showNapkin(currentIndex - 1);
+            }
+        }
+
+        // Theme switching
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const theme = btn.dataset.theme;
+                document.body.dataset.theme = theme;
+                
+                // Update active state
+                document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Save preference
+                localStorage.setItem('hamlet-theme', theme);
+            });
+        });
+
+        // Copy current napkin
+        document.getElementById('copy-btn').addEventListener('click', async () => {
+            const napkin = napkins[currentIndex];
+            const content = napkinContents[napkin.file];
+            
+            if (content) {
+                try {
+                    // Get text content without HTML
+                    const temp = document.createElement('div');
+                    temp.innerHTML = content;
+                    const text = temp.textContent || temp.innerText;
+                    
+                    await navigator.clipboard.writeText(text);
+                    showNotification('Copied to clipboard');
+                } catch (err) {
+                    showNotification('Copy failed');
+                }
+            }
+        });
+
+        // Export all napkins
+        document.getElementById('export-btn').addEventListener('click', () => {
+            let exportText = 'HAMLET\'S NAP — Context Engineering Napkins\n\n';
+            exportText += '='.repeat(60) + '\n\n';
+            
+            napkins.forEach(napkin => {
+                const content = napkinContents[napkin.file];
+                if (content) {
+                    const temp = document.createElement('div');
+                    temp.innerHTML = content;
+                    const text = temp.textContent || temp.innerText;
+                    
+                    exportText += `\n\n${'='.repeat(60)}\n`;
+                    exportText += `${napkin.title.toUpperCase()}\n`;
+                    exportText += `${napkin.meta}\n`;
+                    exportText += `${'='.repeat(60)}\n\n`;
+                    exportText += text;
+                }
+            });
+            
+            // Create download
+            const blob = new Blob([exportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'hamlets-nap-complete.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification('Exported complete collection');
+        });
+
+        // Show notification
+        function showNotification(message) {
+            const notif = document.getElementById('copy-notification');
+            notif.textContent = message;
+            notif.classList.add('show');
+            setTimeout(() => {
+                notif.classList.remove('show');
+            }, 2000);
+        }
+
+        // Auto-copy current napkin on load (after 500ms)
+        setTimeout(() => {
+            const napkin = napkins[currentIndex];
+            if (napkinContents[napkin.file]) {
+                const temp = document.createElement('div');
+                temp.innerHTML = napkinContents[napkin.file];
+                const text = temp.textContent || temp.innerText;
+                
+                navigator.clipboard.writeText(text).catch(() => {});
+            }
+        }, 500);
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('hamlet-theme') || 'light';
+        document.body.dataset.theme = savedTheme;
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.theme === savedTheme);
+        });
+
+        // Initialize
+        buildNav();
+        buildNapkins();
+        showNapkin(0);
+    </script>
+</body>
+</html>
